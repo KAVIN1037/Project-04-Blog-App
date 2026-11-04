@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blog-backend
+  namespace: project-04
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blog-backend
+  template:
+    metadata:
+      labels:
+        app: blog-backend
+    spec:
+      containers:
+        - name: backend
+          image: blog-backend:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - name: PORT
+              value: "5000"
+            - name: DB_HOST
+              value: postgres
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: blogdb
+            - name: DB_USER
+              value: bloguser
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: blog-db-secret
+                  key: DB_PASSWORD
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blog-backend
+  namespace: project-04
+spec:
+  selector:
+    app: blog-backend
+  ports:
+    - port: 5000
+      targetPort: 5000
+  type: ClusterIP
