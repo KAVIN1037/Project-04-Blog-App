@@ -1,10 +1,26 @@
+import { pathToFileURL } from "node:url";
+
 import express from "express";
 import pg from "pg";
+import client from "prom-client";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(express.json());
+
+// Prometheus metrics
+const register = new client.Registry();
+client.collectDefaultMetrics({ register });
+
+app.get("/metrics", async (req, res) => {
+  try {
+    res.set("Content-Type", register.contentType);
+    res.end(await register.metrics());
+  } catch (error) {
+    res.status(500).end(error.message);
+  }
+});
 
 const pool = new pg.Pool({
   host: process.env.DB_HOST || "localhost",
@@ -58,6 +74,10 @@ app.post("/api/posts", async (req, res) => {
   }
 });
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Blog API running on port ${PORT}`);
-});
+export default app;
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Blog API running on port ${PORT}`);
+  });
+}
