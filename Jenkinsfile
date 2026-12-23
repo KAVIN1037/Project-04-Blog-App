@@ -28,6 +28,15 @@ pipeline {
             }
         }
 
+        stage('Backend Tests') {
+            steps {
+                dir('backend') {
+                    sh 'npm ci'
+                    sh 'npm test'
+                }
+            }
+        }
+
         stage('Trivy Backend Scan') {
             steps {
                 sh '''
